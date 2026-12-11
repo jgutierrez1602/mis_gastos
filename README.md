@@ -9,6 +9,8 @@ App web de una sola página para controlar gastos y ahorros del mes en soles (S/
 - Aviso cuando un gasto supera el saldo, con atajo para retirar la diferencia de los ahorros.
 - **Deshacer** tras cada movimiento y **revertir** desde el historial.
 - Resumen con la regla 50/30/20 y gastos por categoría.
+- **Préstamos**: registra a quién prestaste; lo que te devuelven suma al saldo.
+- **Respaldo de datos** (en Resumen): copia o descarga tus datos e impórtalos en otro dispositivo.
 - Datos guardados en el dispositivo (localStorage) y sincronizados con la cuenta cuando se usa como artifact de Claude.
 
 ## Uso
