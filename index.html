@@ -125,6 +125,15 @@ h3{margin:0 0 10px;font-size:15px}
 .bkr .mini{height:34px;padding:0 10px;font-size:13px;flex:none}
 .bkr .mini.p{background:var(--acc);border-color:var(--acc)}
 @media (prefers-color-scheme:dark){.bkr .mini.p{color:#06231a}}
+.hh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mini.s{height:30px;padding:0 10px;font-size:13px}
+.conf{background:var(--bg);border-radius:12px;padding:10px;margin-top:10px;font-size:14px}
+.conf p{margin:0 0 8px}
+.conf .bt{display:flex;flex-direction:column;gap:6px}
+.conf .mini{height:auto;min-height:40px;padding:8px 12px;text-align:left;line-height:1.25}
+.conf .mini.k{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){.conf .mini.k{color:#06231a}}
+.item .x.aj{color:var(--mut)}
 .inst{flex:none;border:1px solid var(--acc);background:var(--acc2);color:var(--acc);border-radius:99px;height:32px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
 </style>
 </head>
@@ -136,10 +145,15 @@ h3{margin:0 0 10px;font-size:15px}
   </div>
   <div class="bkr" id="bkr" hidden><span id="bkrTxt"></span><button class="mini p" id="bkrOk">Guardar</button><button class="mini" id="bkrNo">Luego</button></div>
   <div class="hero">
-    <small>Te quedan este mes</small>
+    <div class="hh"><small>Te quedan este mes</small><button class="mini s" id="ajBtn">Ajustar</button></div>
     <div class="big" id="quedan"></div>
+    <div class="edit" id="ajForm" hidden>
+      <input id="ajIn" type="number" inputmode="decimal" step="0.01" placeholder="¿Cuánto tienes realmente?" aria-label="Saldo real">
+      <button class="mini p" id="ajOk">Guardar</button>
+      <button class="mini" id="ajNo">Cancelar</button>
+    </div>
     <div class="bar"><i id="barra"></i><i id="barraAh" class="sv"></i></div>
-    <div class="row2"><span><i class="dot" style="background:var(--acc)"></i><span id="gastado"></span></span><span class="ds"><i class="dot" style="background:var(--sav)"></i><span id="ahorradoMes"></span></span><span class="dr" id="retWrap" hidden><i class="dot" style="background:var(--ret)"></i><span id="retiradoMes"></span></span><span class="dd" id="dvWrap" hidden><i class="dot" style="background:var(--acc)"></i><span id="dvMes"></span></span><span id="ingreso"></span></div>
+    <div class="row2"><span><i class="dot" style="background:var(--acc)"></i><span id="gastado"></span></span><span class="ds"><i class="dot" style="background:var(--sav)"></i><span id="ahorradoMes"></span></span><span class="dr" id="retWrap" hidden><i class="dot" style="background:var(--ret)"></i><span id="retiradoMes"></span></span><span class="dd" id="dvWrap" hidden><i class="dot" style="background:var(--acc)"></i><span id="dvMes"></span></span><span id="ajWrap" hidden><span id="ajMes"></span></span><span id="ingreso"></span></div>
   </div>
 
   <div class="card ahorro">
@@ -179,8 +193,10 @@ h3{margin:0 0 10px;font-size:15px}
       <div id="porCat"></div>
     </div>
     <div class="card">
-      <h3>Sueldo mensual (S/)</h3>
-      <div class="inc"><input id="incIn" type="number" inputmode="decimal" min="0"><button class="save" id="incBtn" style="width:auto;padding:0 18px;height:44px;font-size:15px">Guardar</button></div>
+      <h3 id="incLbl">Sueldo mensual (S/)</h3>
+      <div class="inc"><input id="incIn" type="number" inputmode="decimal" min="0" step="0.01"><button class="save" id="incBtn" style="width:auto;padding:0 18px;height:44px;font-size:15px">Guardar</button></div>
+      <small style="color:var(--mut);display:block;margin-top:6px">Se aplica al mes que estás viendo y a los siguientes; los meses anteriores no cambian.</small>
+      <div class="conf" id="incConf" hidden><p id="incConfTxt"></p><div class="bt"><button class="mini k" id="incKeep"></button><button class="mini" id="incRecalc"></button><button class="mini" id="incCancel">Cancelar</button></div></div>
     </div>
     <div class="card">
       <h3>Respaldo de datos</h3>
@@ -248,26 +264,29 @@ const CATS=[
  {id:'otros',n:'Otros',e:'📦',g:'G'},
  {id:'ahorro',n:'Ahorro',e:'🐷',g:'A'},
  {id:'retiro',n:'Retiro de ahorros',e:'🏧',g:'R'},
- {id:'devolucion',n:'Devolución de préstamo',e:'🤝',g:'D'}
+ {id:'devolucion',n:'Devolución de préstamo',e:'🤝',g:'D'},
+ {id:'ajuste',n:'Ajuste de saldo',e:'⚖️',g:'J'}
 ];
 const GR={N:{n:'Necesidades',p:.5},G:{n:'Gustos',p:.3},A:{n:'Ahorro',p:.2}};
 const $=id=>document.getElementById(id);
 const fmt=n=>'S/ '+Number(n).toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pad2=n=>String(n).padStart(2,'0');
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
-const esAh=i=>i.cat==='ahorro',esRt=i=>i.cat==='retiro',esDv=i=>i.cat==='devolucion';
+const esAh=i=>i.cat==='ahorro',esRt=i=>i.cat==='retiro',esDv=i=>i.cat==='devolucion',esAj=i=>i.cat==='ajuste';
 const sum=a=>a.reduce((t,i)=>t+(Number(i.amount)||0),0);
 const LS='gastos-v1',LSM='gastos-meta';
 /* meta local (no va en el respaldo): configuración inicial hecha, último respaldo y aviso pospuesto */
 let M={};try{M=JSON.parse(localStorage.getItem(LSM)||'{}')||{}}catch(e){M={}}
 const saveMeta=()=>{try{localStorage.setItem(LSM,JSON.stringify(M))}catch(e){}};
 let hayLocal=false;try{hayLocal=!!localStorage.getItem(LS)}catch(e){}
-let S={items:[],prest:[],income:2500,ahorroBase:0,mes:hoy().slice(0,7)};
+let S={items:[],prest:[],income:2500,incomes:{},ahorroBase:0,mes:hoy().slice(0,7)};
+/* sueldo por mes: el último cambio hecho en ese mes o antes; si no hay, el sueldo base */
+function incomeOf(m){let k=null;for(const x in S.incomes)if(x<=m&&(!k||x>k))k=x;return k?Number(S.incomes[k])||0:Number(S.income)||0}
 let cobrando=null,monto='',cat=null,tipo='gasto',col=null,primera=true,tt=null,ahModo='edit';
 
 /* ---- almacenamiento ---- */
-function loadLocal(){try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r){S.items=r.items||[];S.prest=r.prest||[];S.income=r.income||2500;S.ahorroBase=Number(r.ahorroBase)||0}}catch(e){}}
-function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({items:S.items,prest:S.prest,income:S.income,ahorroBase:S.ahorroBase}))}catch(e){}}
+function loadLocal(){try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r){S.items=r.items||[];S.prest=r.prest||[];S.income=r.income||2500;S.incomes=(r.incomes&&typeof r.incomes==='object')?r.incomes:{};S.ahorroBase=Number(r.ahorroBase)||0}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({items:S.items,prest:S.prest,income:S.income,incomes:S.incomes,ahorroBase:S.ahorroBase}))}catch(e){}}
 function norm(snap){
   let docs=Array.isArray(snap)?snap:(snap&&snap.docs)?snap.docs:[];
   return docs.map(d=>{const data=typeof d.data==='function'?d.data():(d.data||d);return Object.assign({id:d.id},data)});
@@ -275,7 +294,7 @@ function norm(snap){
 function syncErr(){$('sync').textContent='⚠️ No se pudo sincronizar; guardado en este dispositivo'}
 function remoteSet(id,obj){if(col)try{Promise.resolve(col.doc(id).set(obj)).catch(syncErr)}catch(e){syncErr()}}
 function remoteDel(id){if(col)try{Promise.resolve(col.doc(id).delete()).catch(syncErr)}catch(e){syncErr()}}
-const saveCfg=()=>remoteSet('config',{type:'config',income:S.income,ahorroBase:S.ahorroBase});
+const saveCfg=()=>remoteSet('config',{type:'config',income:S.income,incomes:S.incomes,ahorroBase:S.ahorroBase});
 async function initDb(){
   try{
     if(!CL){$('sync').textContent='Guardado en este dispositivo';return}
@@ -293,7 +312,7 @@ async function initDb(){
       }
       if(gastos.length||prs.length||cfg){if(!M.setup){M.setup=1;saveMeta()}$('ob').hidden=true}
       S.items=gastos;S.prest=prs;
-      if(cfg){if(cfg.income)S.income=cfg.income;if(cfg.ahorroBase!=null)S.ahorroBase=Number(cfg.ahorroBase)||0}
+      if(cfg){if(cfg.income)S.income=cfg.income;if(cfg.incomes)S.incomes=cfg.incomes;if(cfg.ahorroBase!=null)S.ahorroBase=Number(cfg.ahorroBase)||0}
       saveLocal();render();
     },syncErr);
   }catch(e){$('sync').textContent='Guardado solo en este dispositivo'}
@@ -307,8 +326,8 @@ const catOf=id=>CATS.find(c=>c.id===id)||CATS.find(c=>c.id==='otros');
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const ahTotal=()=>Math.round((S.ahorroBase+sum(S.items.filter(esAh))-sum(S.items.filter(esRt)))*100)/100;
 /* saldo de un mes: sueldo + retiros de ahorro + devoluciones de préstamos - gastos - ahorro */
-function mesData(m){const its=delMes(m),gas=its.filter(i=>!esAh(i)&&!esRt(i)&&!esDv(i)),ahs=its.filter(esAh),rts=its.filter(esRt),dvs=its.filter(esDv);
-  const tg=sum(gas),ta=sum(ahs),tr=sum(rts),td=sum(dvs);return {its,gas,tg,ta,tr,td,q:Math.round((S.income+tr+td-tg-ta)*100)/100}}
+function mesData(m){const its=delMes(m),gas=its.filter(i=>!esAh(i)&&!esRt(i)&&!esDv(i)&&!esAj(i)),ahs=its.filter(esAh),rts=its.filter(esRt),dvs=its.filter(esDv),ajs=its.filter(esAj);
+  const sueldo=incomeOf(m),tg=sum(gas),ta=sum(ahs),tr=sum(rts),td=sum(dvs),tj=Math.round(sum(ajs)*100)/100;return {its,gas,sueldo,tg,ta,tr,td,tj,q:Math.round((sueldo+tr+td+tj-tg-ta)*100)/100}}
 /* préstamos: no descuentan nada; al cobrar se crea una devolución que suma al saldo */
 const cobrado=id=>sum(S.items.filter(i=>esDv(i)&&i.prest===id));
 const pendiente=p=>Math.round(((Number(p.amount)||0)-cobrado(p.id))*100)/100;
@@ -322,23 +341,25 @@ function renderPre(){
 }
 
 function render(){
-  const {its,gas,tg,ta,tr,td,q}=mesData(S.mes);
+  const {its,gas,sueldo,tg,ta,tr,td,tj,q}=mesData(S.mes);
   $('mesTxt').textContent=mesTxt(S.mes);
   $('quedan').textContent=fmt(q);$('quedan').className='big'+(q<0?' neg':'');
-  const inc=Math.max(0,S.income)+tr+td,pg=inc?Math.min(100,tg/inc*100):0,pa=inc?Math.min(100-pg,ta/inc*100):0;
+  const inc=Math.max(0,sueldo+tr+td+tj),pg=inc?Math.min(100,tg/inc*100):0,pa=inc?Math.min(100-pg,ta/inc*100):0;
   const pu=inc?(tg+ta)/inc*100:0;
   $('barra').style.width=pg+'%';$('barra').className=pu>=100?'bad':pu>=80?'warn':'';
   $('barraAh').style.width=pa+'%';
-  $('gastado').textContent='Gastado '+fmt(tg);$('ahorradoMes').textContent='Ahorrado '+fmt(ta);$('ingreso').textContent='Sueldo '+fmt(S.income);
+  $('gastado').textContent='Gastado '+fmt(tg);$('ahorradoMes').textContent='Ahorrado '+fmt(ta);$('ingreso').textContent='Sueldo '+fmt(sueldo);
+  $('ajWrap').hidden=!tj;$('ajMes').textContent='Ajustes '+(tj>0?'+':'−')+fmt(Math.abs(tj));
   $('retWrap').hidden=!tr;$('dvWrap').hidden=!td;$('dvMes').textContent='Te devolvieron +'+fmt(td);$('retiradoMes').textContent='Retirado de ahorros +'+fmt(tr);
   /* ahorro total */
   $('ahTot').textContent=fmt(ahTotal());
   $('ahMes').textContent=(ta||tr)?[ta?'+'+fmt(ta)+' ahorrado':'',tr?'−'+fmt(tr)+' retirado':''].filter(Boolean).join(' · ')+' este mes':'Sin movimientos de ahorro este mes';
-  if(document.activeElement!==$('incIn'))$('incIn').value=S.income;
+  if(document.activeElement!==$('incIn')&&$('incConf').hidden)$('incIn').value=sueldo;
+  $('incLbl').textContent='Sueldo desde '+mesTxt(S.mes)+' (S/)';
   /* grupos */
   const gt={N:0,G:0,A:0};its.forEach(i=>{const g=catOf(i.cat).g;if(g in gt)gt[g]+=Number(i.amount)||0});gt.A=Math.max(0,gt.A-tr);
   $('grupos').innerHTML=Object.keys(GR).map(k=>{
-    const lim=S.income*GR[k].p,p=lim>0?Math.min(100,gt[k]/lim*100):0;
+    const lim=sueldo*GR[k].p,p=lim>0?Math.min(100,gt[k]/lim*100):0;
     const cl=k==='A'?'sv':gt[k]>lim?'bad':p>=80?'warn':'';
     return `<div class="g"><div class="h"><span>${GR[k].n} (${GR[k].p*100}%)</span><span>${fmt(gt[k])} / ${fmt(lim)}</span></div><div class="bar"><i class="${cl}" style="width:${p}%"></i></div></div>`}).join('');
   /* categorias (solo gastos) */
@@ -348,8 +369,8 @@ function render(){
   /* historial */
   const ord=its.slice().sort((a,b)=>(b.date+(b.ts||0)).toString().localeCompare((a.date+(a.ts||0)).toString()));
   updHint();
-  $('lista').innerHTML=ord.length?ord.map(i=>{const c=catOf(i.cat),a=esAh(i),rt=esRt(i),dv=esDv(i);const d=new Date(i.date+'T00:00:00').toLocaleDateString('es-PE',{day:'numeric',month:'short'});
-    return `<div class="item"><div class="e">${c.e}</div><div class="m"><div>${esc(i.note)||c.n}</div><div>${c.n} · ${d}</div></div><div class="x${a?' sv':rt?' rt':dv?' dv':''}">${a||rt||dv?'+ ':''}${fmt(i.amount)}</div><button class="del" data-id="${esc(i.id)}" aria-label="Revertir">✕</button></div>`}).join(''):'<div class="vacio">Sin movimientos en este mes</div>';
+  $('lista').innerHTML=ord.length?ord.map(i=>{const c=catOf(i.cat),a=esAh(i),rt=esRt(i),dv=esDv(i),aj=esAj(i),neg=aj&&Number(i.amount)<0;const d=new Date(i.date+'T00:00:00').toLocaleDateString('es-PE',{day:'numeric',month:'short'});
+    return `<div class="item"><div class="e">${c.e}</div><div class="m"><div>${esc(i.note)||c.n}</div><div>${c.n} · ${d}</div></div><div class="x${a?' sv':rt?' rt':dv?' dv':aj?' aj':''}">${neg?'− ':a||rt||dv||aj?'+ ':''}${fmt(Math.abs(Number(i.amount)||0))}</div><button class="del" data-id="${esc(i.id)}" aria-label="Revertir">✕</button></div>`}).join(''):'<div class="vacio">Sin movimientos en este mes</div>';
   renderPre();
 }
 function buildCats(){
@@ -415,8 +436,39 @@ $('lista').addEventListener('click',e=>{
   removeItem(b.dataset.id);
 });
 $('incBtn').addEventListener('click',()=>{
-  const v=parseFloat($('incIn').value);if(!(v>0))return;S.income=v;saveLocal();saveCfg();$('incIn').blur();render();toast('Sueldo actualizado');
+  const v=Math.round(parseFloat($('incIn').value)*100)/100;if(!(v>0)){toast('Ingresa un sueldo válido');return}
+  const m=S.mes,d=mesData(m),diff=Math.round((v-d.sueldo)*100)/100;$('incIn').blur();
+  if(!diff){toast('Ese ya es tu sueldo');return}
+  const nq=Math.round((d.q+diff)*100)/100;incPend={m,v,diff,q:d.q};
+  $('incConfTxt').textContent='Con un sueldo de '+fmt(v)+', lo que te queda en '+mesTxt(m)+' pasaría de '+fmt(d.q)+' a '+fmt(nq)+'.';
+  $('incKeep').textContent='Mantener mi saldo en '+fmt(d.q)+' (solo cambiar el sueldo)';
+  $('incRecalc').textContent='Recalcular: que me queden '+fmt(nq);
+  $('incConf').hidden=false;
 });
+let incPend=null;
+const fechaMes=m=>m===hoy().slice(0,7)?hoy():m+'-01';
+function setSueldo(keep){
+  const P=incPend;if(!P)return;incPend=null;$('incConf').hidden=true;
+  const prevInc=Object.assign({},S.incomes);S.incomes[P.m]=P.v;let aj=null;
+  if(keep){aj={id:newId(),type:'gasto',amount:-P.diff,cat:'ajuste',note:'Ajuste por cambio de sueldo',date:fechaMes(P.m),ts:Date.now()};S.items.push(aj);remoteSet(aj.id,aj)}
+  saveLocal();saveCfg();render();
+  toast((keep?'Sueldo actualizado; tu saldo sigue en '+fmt(P.q):'Sueldo actualizado'),()=>{S.incomes=prevInc;if(aj){S.items=S.items.filter(i=>i.id!==aj.id);remoteDel(aj.id)}saveLocal();saveCfg();render();toast('Deshecho')});
+}
+$('incKeep').onclick=()=>setSueldo(true);
+$('incRecalc').onclick=()=>setSueldo(false);
+$('incCancel').onclick=()=>{incPend=null;$('incConf').hidden=true;render()};
+/* ajustar saldo: escribe lo que realmente tienes y se registra la diferencia */
+const ajOpen=o=>{$('ajForm').hidden=!o;$('ajBtn').hidden=o;if(o){$('ajIn').value='';$('ajIn').focus()}};
+$('ajBtn').onclick=()=>ajOpen(true);
+$('ajNo').onclick=()=>ajOpen(false);
+function ajSave(){
+  const v=Math.round(parseFloat($('ajIn').value)*100)/100;if(isNaN(v)){toast('Ingresa un monto válido');return}
+  const q=mesData(S.mes).q,diff=Math.round((v-q)*100)/100;ajOpen(false);
+  if(!diff){toast('Tu saldo ya es '+fmt(v));return}
+  addItem({id:newId(),type:'gasto',amount:diff,cat:'ajuste',note:'Ajuste de saldo',date:fechaMes(S.mes),ts:Date.now()},'Saldo ajustado a '+fmt(v));
+}
+$('ajOk').onclick=ajSave;
+$('ajIn').addEventListener('keydown',e=>{if(e.key==='Enter')ajSave();if(e.key==='Escape')ajOpen(false)});
 /* editar total ahorrado: se guarda como saldo base + aportes registrados */
 const ahOpen=(o,m)=>{$('ahForm').hidden=!o;$('ahActs').hidden=o;if(!o)return;ahModo=m;
   $('ahIn').value=m==='edit'?ahTotal().toFixed(2):'';$('ahIn').placeholder=m==='edit'?'Total ahorrado':'Monto a retirar';
@@ -460,7 +512,7 @@ $('preLista').addEventListener('click',e=>{
 });
 $('preLista').addEventListener('keydown',e=>{if(e.target.id!=='cobIn')return;if(e.key==='Enter'){const b=$('preLista').querySelector('[data-a=ok]');if(b)b.click()}if(e.key==='Escape'){cobrando=null;renderPre()}});
 /* respaldo: exportar / importar (une movimientos por id; toma sueldo y ahorro base del respaldo) */
-const bkData=()=>JSON.stringify({app:'mis-gastos',v:1,fecha:new Date().toISOString(),items:S.items,prest:S.prest,income:S.income,ahorroBase:S.ahorroBase});
+const bkData=()=>JSON.stringify({app:'mis-gastos',v:1,fecha:new Date().toISOString(),items:S.items,prest:S.prest,income:S.income,incomes:S.incomes,ahorroBase:S.ahorroBase});
 $('bkExp').onclick=async()=>{const t=bkData();$('bkTxt').value=t;try{await navigator.clipboard.writeText(t);marcarBk();toast('Respaldo copiado')}catch(e){$('bkTxt').focus();$('bkTxt').select();toast('Selecciona el texto y cópialo')}};
 if(CL){
   $('bkFile').hidden=true;
@@ -479,7 +531,7 @@ function importar(){
   const ids=new Set(S.items.map(i=>i.id)),pids=new Set(S.prest.map(p=>p.id));
   const ni=r.items.filter(i=>i&&i.id&&!ids.has(i.id)).map(i=>Object.assign({},i,{type:'gasto'}));
   const np=(Array.isArray(r.prest)?r.prest:[]).filter(p=>p&&p.id&&!pids.has(p.id)).map(p=>Object.assign({},p,{type:'prestamo'}));
-  S.items.push(...ni);S.prest.push(...np);if(Number(r.income)>0)S.income=Number(r.income);S.ahorroBase=Number(r.ahorroBase)||0;
+  S.items.push(...ni);S.prest.push(...np);if(Number(r.income)>0)S.income=Number(r.income);if(r.incomes&&typeof r.incomes==='object')Object.assign(S.incomes,r.incomes);S.ahorroBase=Number(r.ahorroBase)||0;
   saveLocal();ni.forEach(i=>remoteSet(i.id,i));np.forEach(p=>remoteSet(p.id,p));saveCfg();$('bkTxt').value='';render();
   toast('Importado: '+ni.length+' movimientos y '+np.length+' préstamos');
 }
@@ -519,7 +571,7 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
 }));
 
 loadLocal();buildCats();buildPad();
-$('fecha').value=hoy();$('preFecha').value=hoy();$('incIn').value=S.income;
+$('fecha').value=hoy();$('preFecha').value=hoy();$('incIn').value=incomeOf(S.mes);
 updAmt();render();initDb();
 if(!M.setup){if(hayLocal){M.setup=1;saveMeta()}else obOpen()}
 }
