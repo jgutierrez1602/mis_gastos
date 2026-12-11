@@ -13,3 +13,9 @@ App web de una sola página para controlar gastos y ahorros del mes en soles (S/
 
 ## Uso
 Abre `index.html` en el navegador. No necesita instalación ni dependencias.
+
+## Usarla en el teléfono (sin Claude)
+La app se publica con GitHub Pages. Abre la dirección en Safari (iPhone) o Chrome (Android)
+y usa **Compartir → Agregar a pantalla de inicio** para instalarla como app.
+
+Fuera de Claude los datos se guardan solo en el navegador de ese teléfono (no se sincronizan).
