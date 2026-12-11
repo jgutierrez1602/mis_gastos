@@ -21,3 +21,7 @@ La app se publica con GitHub Pages. Abre la dirección en Safari (iPhone) o Chro
 y usa **Compartir → Agregar a pantalla de inicio** para instalarla como app.
 
 Fuera de Claude los datos se guardan solo en el navegador de ese teléfono (no se sincronizan).
+
+## Versiones
+Cada cambio sube `VER` en `index.html` y el mismo valor en `version.json`.
+La app compara ambos al abrirse y, si hay una versión nueva, ofrece **Actualizar**.

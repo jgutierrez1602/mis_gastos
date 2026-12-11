@@ -206,6 +206,7 @@ h3{margin:0 0 10px;font-size:15px}
       <button class="save" id="bkImp" style="height:42px;font-size:15px">Importar respaldo</button>
       <input type="file" id="bkIn" accept="application/json,.json,.txt" hidden>
     </div>
+    <small id="verTxt" style="display:block;text-align:center;color:var(--mut);margin:4px 0 8px"></small>
   </section>
 
   <section id="v-his" hidden>
@@ -249,6 +250,8 @@ h3{margin:0 0 10px;font-size:15px}
 
 <script>
 {
+/* versión de la app: subirla junto con version.json en cada cambio */
+const VER='2026.12.11-4';
 /* dentro de Claude existe window.claude; fuera (GitHub Pages, app instalada) no */
 const CL=(typeof window.claude==='object'&&window.claude&&typeof window.claude.use==='function')?window.claude:null;
 const use=name=>CL?Promise.resolve(CL.use(name)).catch(()=>null):Promise.resolve(null);
@@ -573,6 +576,19 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
 loadLocal();buildCats();buildPad();
 $('fecha').value=hoy();$('preFecha').value=hoy();$('incIn').value=incomeOf(S.mes);
 updAmt();render();initDb();
+$('verTxt').textContent='Versión '+VER;
+/* buscar versión nueva (solo fuera de Claude): al abrir y al volver a la app */
+let avisoVer=false;
+async function checkVer(){
+  if(CL||avisoVer)return;
+  try{const j=await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json();
+    if(j&&j.v&&j.v!==VER){avisoVer=true;
+      const e=$('toast');e.textContent='';const sp=document.createElement('span');sp.textContent='Hay una versión nueva';e.appendChild(sp);
+      const bt=document.createElement('button');bt.textContent='Actualizar';e.appendChild(bt);e.classList.add('on');clearTimeout(tt);
+      bt.onclick=async()=>{bt.textContent='Actualizando…';try{await fetch('./',{cache:'reload'});await fetch('index.html',{cache:'reload'})}catch(x){}location.reload()};
+    }}catch(e){}
+}
+checkVer();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkVer()});
 if(!M.setup){if(hayLocal){M.setup=1;saveMeta()}else obOpen()}
 }
 </script>
