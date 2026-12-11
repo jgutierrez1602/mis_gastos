@@ -23,8 +23,8 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui
 body{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
 .app{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:480px;margin:0 auto;padding:8px 14px 10px;display:flex;flex-direction:column}
 .app>*{flex:none}
-#v-reg{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
-#regCard{display:flex;flex-direction:column;min-height:0;margin-bottom:0}
+#v-reg{flex:0 1 auto;display:flex;flex-direction:column}
+#regCard{display:flex;flex-direction:column;margin-bottom:0}
 #regCard>*{flex:none}
 #regCard .pad{flex:0 1 194px;min-height:136px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -95,8 +95,9 @@ h3{margin:0 0 10px;font-size:15px}
 .vacio{text-align:center;color:var(--mut);padding:24px 0}
 .inc{display:flex;gap:8px;align-items:center}
 .inc input{flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
-.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:center;gap:12px}
-.toast.on{opacity:1;pointer-events:auto}
+.toast{position:fixed;z-index:30;left:50%;top:calc(env(safe-area-inset-top) + 10px);max-width:calc(100vw - 24px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:14px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s;display:flex;align-items:center;gap:12px}
+.toast.on{opacity:1}
+.toast.on button{pointer-events:auto}
 .toast button{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;padding:6px 0;min-height:32px}
 .item .x.dv{color:var(--acc)}
 .row2 .dd{color:var(--acc)}
@@ -111,6 +112,19 @@ h3{margin:0 0 10px;font-size:15px}
 .bk{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .bkt{width:100%;min-height:70px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:12px/1.3 ui-monospace,Menlo,monospace;margin-bottom:8px;resize:vertical}
 .topr{display:flex;align-items:center;gap:8px;min-width:0}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.obx{width:100%;max-width:400px;max-height:100%;overflow-y:auto;background:var(--card);color:var(--ink);border-radius:20px;padding:20px 18px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.obx h2{margin:0 0 4px;font-size:22px}
+.obx p{margin:0 0 14px;color:var(--mut);font-size:15px}
+.obx label{display:block;font-size:14px;font-weight:600;margin-bottom:12px}
+.obx input{display:block;width:100%;margin-top:6px;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;font-weight:400}
+.obx small{display:block;color:var(--mut);margin:-2px 0 14px}
+.lnk{display:block;width:100%;margin-top:8px;border:0;background:none;color:var(--acc);font:inherit;font-size:15px;font-weight:600;min-height:44px}
+.bkr{display:flex;align-items:center;gap:8px;background:var(--acc2);border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.bkr span{flex:1;min-width:0}
+.bkr .mini{height:34px;padding:0 10px;font-size:13px;flex:none}
+.bkr .mini.p{background:var(--acc);border-color:var(--acc)}
+@media (prefers-color-scheme:dark){.bkr .mini.p{color:#06231a}}
 .inst{flex:none;border:1px solid var(--acc);background:var(--acc2);color:var(--acc);border-radius:99px;height:32px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap}
 </style>
 </head>
@@ -120,6 +134,7 @@ h3{margin:0 0 10px;font-size:15px}
     <div class="mes"><button id="prev" aria-label="Mes anterior">‹</button><span id="mesTxt"></span><button id="next" aria-label="Mes siguiente">›</button></div>
     <div class="topr"><div class="sync" id="sync"></div><button class="inst" id="instBtn" hidden>⬇ Instalar app</button></div>
   </div>
+  <div class="bkr" id="bkr" hidden><span id="bkrTxt"></span><button class="mini p" id="bkrOk">Guardar</button><button class="mini" id="bkrNo">Luego</button></div>
   <div class="hero">
     <small>Te quedan este mes</small>
     <div class="big" id="quedan"></div>
@@ -204,6 +219,17 @@ h3{margin:0 0 10px;font-size:15px}
   <button data-v="pre"><b>🤝</b>Préstamos</button>
 </div></div>
 <div class="toast" id="toast"></div>
+<div class="ov" id="ob" hidden role="dialog" aria-modal="true" aria-labelledby="obT">
+  <div class="obx">
+    <h2 id="obT">Bienvenido a Mis gastos</h2>
+    <p>Para empezar, cuéntanos dos cosas. Puedes cambiarlas después.</p>
+    <label>Sueldo o ingreso mensual (S/)<input id="obInc" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Ej. 1800"></label>
+    <label>¿Cuánto tienes ahorrado hoy? (S/)<input id="obAh" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>
+    <small>Tus datos se guardan solo en este teléfono; nadie más los ve.</small>
+    <button class="save" id="obOk">Empezar</button>
+    <button class="lnk" id="obBk">Ya tengo un respaldo de mis datos</button>
+  </div>
+</div>
 
 <script>
 {
@@ -231,7 +257,11 @@ const pad2=n=>String(n).padStart(2,'0');
 const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
 const esAh=i=>i.cat==='ahorro',esRt=i=>i.cat==='retiro',esDv=i=>i.cat==='devolucion';
 const sum=a=>a.reduce((t,i)=>t+(Number(i.amount)||0),0);
-const LS='gastos-v1';
+const LS='gastos-v1',LSM='gastos-meta';
+/* meta local (no va en el respaldo): configuración inicial hecha, último respaldo y aviso pospuesto */
+let M={};try{M=JSON.parse(localStorage.getItem(LSM)||'{}')||{}}catch(e){M={}}
+const saveMeta=()=>{try{localStorage.setItem(LSM,JSON.stringify(M))}catch(e){}};
+let hayLocal=false;try{hayLocal=!!localStorage.getItem(LS)}catch(e){}
 let S={items:[],prest:[],income:2500,ahorroBase:0,mes:hoy().slice(0,7)};
 let cobrando=null,monto='',cat=null,tipo='gasto',col=null,primera=true,tt=null,ahModo='edit';
 
@@ -261,6 +291,7 @@ async function initDb(){
         primera=false;
         if(!gastos.length&&!prs.length&&(S.items.length||S.prest.length)){S.items.forEach(i=>remoteSet(i.id,i));S.prest.forEach(p=>remoteSet(p.id,p));saveCfg();return}
       }
+      if(gastos.length||prs.length||cfg){if(!M.setup){M.setup=1;saveMeta()}$('ob').hidden=true}
       S.items=gastos;S.prest=prs;
       if(cfg){if(cfg.income)S.income=cfg.income;if(cfg.ahorroBase!=null)S.ahorroBase=Number(cfg.ahorroBase)||0}
       saveLocal();render();
@@ -430,14 +461,14 @@ $('preLista').addEventListener('click',e=>{
 $('preLista').addEventListener('keydown',e=>{if(e.target.id!=='cobIn')return;if(e.key==='Enter'){const b=$('preLista').querySelector('[data-a=ok]');if(b)b.click()}if(e.key==='Escape'){cobrando=null;renderPre()}});
 /* respaldo: exportar / importar (une movimientos por id; toma sueldo y ahorro base del respaldo) */
 const bkData=()=>JSON.stringify({app:'mis-gastos',v:1,fecha:new Date().toISOString(),items:S.items,prest:S.prest,income:S.income,ahorroBase:S.ahorroBase});
-$('bkExp').onclick=async()=>{const t=bkData();$('bkTxt').value=t;try{await navigator.clipboard.writeText(t);toast('Respaldo copiado')}catch(e){$('bkTxt').focus();$('bkTxt').select();toast('Selecciona el texto y cópialo')}};
+$('bkExp').onclick=async()=>{const t=bkData();$('bkTxt').value=t;try{await navigator.clipboard.writeText(t);marcarBk();toast('Respaldo copiado')}catch(e){$('bkTxt').focus();$('bkTxt').select();toast('Selecciona el texto y cópialo')}};
 if(CL){
   $('bkFile').hidden=true;
   use('downloads').then(dl=>{if(!dl)return;$('bkFile').hidden=false;
-    $('bkFile').onclick=async()=>{try{await dl.save({filename:'mis-gastos-'+hoy()+'.json',data:bkData()});toast('Respaldo guardado')}catch(e){toast('No se guardó; usa «Copiar respaldo»')}}});
+    $('bkFile').onclick=async()=>{try{await dl.save({filename:'mis-gastos-'+hoy()+'.json',data:bkData()});marcarBk();toast('Respaldo guardado')}catch(e){toast('No se guardó; usa «Copiar respaldo»')}}});
 }else{
   /* fuera de Claude: descarga normal del navegador (en iPhone va a la app Archivos) */
-  $('bkFile').onclick=()=>{try{const u=URL.createObjectURL(new Blob([bkData()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='mis-gastos-'+hoy()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Respaldo descargado')}catch(e){toast('No se pudo; usa «Copiar respaldo»')}};
+  $('bkFile').onclick=()=>{try{const u=URL.createObjectURL(new Blob([bkData()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='mis-gastos-'+hoy()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);marcarBk();toast('Respaldo descargado')}catch(e){toast('No se pudo; usa «Copiar respaldo»')}};
 }
 $('bkImpF').onclick=()=>$('bkIn').click();
 $('bkIn').onchange=async()=>{const f=$('bkIn').files[0];if(!f)return;$('bkTxt').value=await f.text();$('bkIn').value='';importar()};
@@ -452,6 +483,35 @@ function importar(){
   saveLocal();ni.forEach(i=>remoteSet(i.id,i));np.forEach(p=>remoteSet(p.id,p));saveCfg();$('bkTxt').value='';render();
   toast('Importado: '+ni.length+' movimientos y '+np.length+' préstamos');
 }
+/* aviso de respaldo: con 5+ movimientos sin respaldo nunca, o 7+ días desde el último con movimientos nuevos */
+const DIA=864e5;
+function marcarBk(){M.lastBk=Date.now();M.snooze=0;saveMeta();updBkr()}
+function updBkr(){
+  const n=S.items.length+S.prest.length,now=Date.now();let t='';
+  if(n&&!(M.snooze>now)){
+    if(!M.lastBk){if(n>=5)t='💾 Aún no guardas un respaldo de tus datos.'}
+    else{const d=Math.floor((now-M.lastBk)/DIA),nuevos=S.items.concat(S.prest).some(i=>(i.ts||0)>M.lastBk);
+      if(d>=7&&nuevos)t='💾 Hace '+d+' días que no guardas un respaldo.'}
+  }
+  $('bkr').hidden=!t;$('bkrTxt').textContent=t;
+}
+$('bkrOk').onclick=()=>{if(!$('bkFile').hidden)$('bkFile').click();else $('bkExp').click()};
+$('bkrNo').onclick=()=>{M.snooze=Date.now()+3*DIA;saveMeta();updBkr();toast('Te lo recordaré en 3 días')};
+const _render=render;render=function(){_render();updBkr()};
+/* configuración inicial: solo la primera vez en este dispositivo */
+function obOpen(){$('ob').hidden=false;setTimeout(()=>$('obInc').focus(),50)}
+$('obOk').onclick=()=>{
+  const inc=parseFloat($('obInc').value),ah=parseFloat($('obAh').value||'0');
+  if(!(inc>0)){toast('Ingresa tu sueldo mensual');$('obInc').focus();return}
+  if(isNaN(ah)||ah<0){toast('Ingresa un monto de ahorro válido');$('obAh').focus();return}
+  S.income=Math.round(inc*100)/100;
+  S.ahorroBase=Math.round((ah-sum(S.items.filter(esAh))+sum(S.items.filter(esRt)))*100)/100;
+  M.setup=1;saveMeta();saveLocal();saveCfg();$('ob').hidden=true;render();toast('¡Listo! Ya puedes registrar tus gastos');
+};
+$('obBk').onclick=()=>{M.setup=1;saveMeta();$('ob').hidden=true;
+  document.querySelector('.nav [data-v=res]').click();
+  setTimeout(()=>{$('bkTxt').scrollIntoView({block:'center'});$('bkTxt').focus()},60);toast('Pega tu respaldo o abre el archivo')};
+$('ob').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')$('obOk').click()});
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>{
   document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('on',x===b));
@@ -461,6 +521,7 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
 loadLocal();buildCats();buildPad();
 $('fecha').value=hoy();$('preFecha').value=hoy();$('incIn').value=S.income;
 updAmt();render();initDb();
+if(!M.setup){if(hayLocal){M.setup=1;saveMeta()}else obOpen()}
 }
 </script>
 <script>
